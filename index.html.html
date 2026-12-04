@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<title>Zar Market</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+
+<style>
+body{margin:0;font-family:"Vazirmatn",sans-serif;background:radial-gradient(circle at top,#4a4a4a 0%,#2a2a2a 40%,#151515 70%,#0a0a0a 100%);color:gold;overflow-x:hidden;}
+body::before{content:"";position:fixed;inset:0;box-shadow: inset 0 0 220px rgba(0,0,0,0.75);pointer-events:none;}
+.frame{border:4px solid rgba(255,215,0,0.6);margin:20px;border-radius:18px;box-shadow:0 0 35px rgba(255,215,0,0.35);}
+#inputPage{height:100vh;display:flex;justify-content:center;align-items:center;flex-direction:column;}
+.inputBox{background:linear-gradient(145deg,#ffd700,#b8860b);padding:45px;border-radius:20px;text-align:center;color:black;box-shadow:0 0 30px rgba(255,215,0,0.6);width:500px;}
+.inputBox h2{ font-size:36px; }
+input{padding:16px;font-size:26px;border-radius:10px;border:none;width:100%;text-align:center;margin-top:15px;}
+.menu-container{margin-top:25px;width:100%;}
+.menu-select{width:100%;padding:16px;font-size:22px;border-radius:10px;border:3px solid #000;background:#fff;color:#000;text-align:center;font-weight:bold;}
+button{margin-top:22px;padding:14px 45px;font-size:26px;background:black;color:gold;border:none;border-radius:14px;cursor:pointer;width:100%;}
+#listPage{display:none;}
+.header{text-align:center;padding:30px 40px 20px 40px;}
+.header h1{font-family:"Lalezar";font-size:96px;margin:0;background:linear-gradient(45deg,#fff3b0,#ffd700,#b8860b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.header div{font-size:32px;margin-top:10px;font-weight:700;}
+.separator{width:80%;height:2px;background:linear-gradient(to left, transparent, gold, transparent);margin:15px auto 40px auto;border-radius:2px;}
+.container{display:grid;grid-template-columns:repeat(2,1fr);gap:50px 80px;padding:0 60px 60px 60px;max-width:1200px;margin:auto;}
+.card{text-align:center;}
+.label{display:inline-block;padding:10px 28px;border-radius:14px;margin-bottom:10px;font-weight:bold;font-size:36px;background:linear-gradient(145deg,#fff3b0,#ffd700,#b8860b);color:black;}
+.price{font-weight:900;font-size:55px;padding:26px 0;border-radius:18px;background:linear-gradient(145deg,#fff3b0,#ffd700,#caa400,#b8860b);color:black;box-shadow:0 10px 22px rgba(0,0,0,0.7),inset 0 4px 8px rgba(255,255,255,0.6),inset 0 -6px 10px rgba(0,0,0,0.5);}
+.price input{all:unset;font-family:"Vazirmatn";font-weight:900;font-size:55px;width:100%;text-align:center;color:black;direction:ltr;}
+.card-full-width{grid-column:1/-1;text-align:center;margin-top:30px;}
+.card-full-width .label{font-size:48px;padding:15px 50px;margin-bottom:20px;}
+.card-full-width .price{font-size:75px;padding:40px 0;max-width:800px;margin:0 auto;}
+.card-full-width .price input{font-size:75px;}
+</style>
+</head>
+
+<body>
+<div class="frame">
+<div id="inputPage">
+  <div class="inputBox">
+
+    <!-- 🔹 اول: مود محاسبه -->
+    <div class="menu-container">
+      <select id="calcMode" class="menu-select">
+        <option value="auto">محاسبه خودکار</option>
+        <option value="manual">ورود دستی قیمت‌ها</option>
+      </select>
+    </div>
+
+    <!-- 🔹 دوم: قیمت هر گرم -->
+    <h2 id="goldPriceTitle">قیمت هر ۱ گرم را وارد کنید</h2>
+    <input type="text" id="goldPrice" placeholder="مثلا ۲,۸۰۰,۰۰۰ تومان">
+
+    <!-- 🔹 سوم: نوع طلا -->
+    <div class="menu-container">
+      <select id="priceType" class="menu-select">
+        <option value="gold">طلای آب شده به تومان</option>
+        <option value="coin">سکه پارسیان به تومان</option>
+      </select>
+    </div>
+
+    <button onclick="startCalc()">نمایش قیمت‌ها</button>
+  </div>
+</div>
+
+<div id="listPage">
+  <div class="header">
+    <h1>Zar Market</h1>
+    <div id="pageTitle"></div>
+  </div>
+  <div class="separator"></div>
+  <div class="container" id="priceContainer"></div>
+</div>
+</div>
+
+<script>
+function toPersian(num){return num.toString().replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d]);}
+function formatManualInput(el){
+  let raw=el.value.replace(/[^\d۰-۹]/g,"");
+  let en=raw.replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776);
+  if(!en)return el.value="";
+  el.value=toPersian(Number(en).toLocaleString("en-US"));
+}
+
+const sootList=[30,50,100,150,200,250,300,350,400,450,500,550,600,650,700,750,800,850,900,950];
+let goldValue=0;
+const input=document.getElementById("goldPrice");
+const calcModeSelect=document.getElementById("calcMode");
+
+input.addEventListener("input",function(){
+ let raw=this.value.replace(/[^\d۰-۹]/g,"");
+ let en=raw.replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776);
+ goldValue=Number(en);
+ if(!goldValue)return this.value="";
+ this.value=toPersian(goldValue.toLocaleString("en-US"));
+});
+
+function toggleGoldInput(){
+  if(calcModeSelect.value==="manual"){
+    goldPrice.style.display="none";
+    goldPriceTitle.style.display="none";
+  }else{
+    goldPrice.style.display="block";
+    goldPriceTitle.style.display="block";
+  }
+}
+calcModeSelect.addEventListener("change",toggleGoldInput);
+window.addEventListener("load",toggleGoldInput);
+
+function getExtraFee(soot){
+  if([30,50,100].includes(soot)) return 150000;
+  if([150,200,250].includes(soot)) return 250000;
+  if([300,350,400,450,500].includes(soot)) return 300000;
+  if([550,600,650,700].includes(soot)) return 350000;
+  return 450000;
+}
+
+function startCalc(){
+ const mode=document.getElementById("calcMode").value;
+ const priceType=document.getElementById("priceType").value;
+ document.getElementById("pageTitle").textContent=priceType==="coin"?"قیمت سکه پارسیان به تومان":"قیمت طلای آب شده به تومان";
+
+ document.getElementById("inputPage").style.display="none";
+ document.getElementById("listPage").style.display="block";
+
+ const container=document.getElementById("priceContainer");
+ container.innerHTML="";
+
+ sootList.forEach(s=>{
+   let card=`<div class="card"><div class="label">${toPersian(s)} سوت</div>`;
+   if(mode==="auto"){
+     let price=(s/1000)*goldValue;
+     if(priceType==="coin") price+=getExtraFee(s);
+     card+=`<div class="price">${toPersian(Math.round(price).toLocaleString())}</div>`;
+   }else{
+     card+=`<div class="price"><input oninput="formatManualInput(this)" placeholder="قیمت"></div>`;
+   }
+   card+=`</div>`;
+   container.innerHTML+=card;
+ });
+
+ let oneGram=`<div class="card-full-width"><div class="label">۱ گرم</div>`;
+ if(mode==="auto"){
+   let price=goldValue;
+   if(priceType==="coin") price+=450000;
+   oneGram+=`<div class="price">${toPersian(price.toLocaleString())}</div>`;
+ }else{
+   oneGram+=`<div class="price"><input oninput="formatManualInput(this)" placeholder="قیمت ۱ گرم"></div>`;
+ }
+ oneGram+=`</div>`;
+ container.innerHTML+=oneGram;
+}
+</script>
+</body>
+</html>
